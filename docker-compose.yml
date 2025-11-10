@@ -1,0 +1,46 @@
+version: '3'
+services:
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0 # Use a mesma versão para o Zookeeper por segurança
+    container_name: zookeeper-broker
+    ports:
+      - "2181:2181"
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+
+  kafka:
+    # 🔑 CORREÇÃO AQUI: Use uma tag de versão específica que garanta o modo Zookeeper
+    image: confluentinc/cp-kafka:7.5.0 
+    container_name: kafka-broker
+    ports:
+      - "9092:9092"
+    depends_on:
+      - zookeeper
+    environment:
+      # ... o resto das suas variáveis Zookeeper estão corretas ...
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENERS: INTERNAL://:9093,EXTERNAL://:9092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9093,EXTERNAL://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: kafka-ui
+    ports:
+      - "8080:8080" # A UI estará acessível em http://localhost:8080
+    depends_on:
+      - kafka # Depende do Kafka (que já depende do Zookeeper)
+    environment:
+      # Nome que o cluster terá na interface
+      KAFKA_CLUSTERS_0_NAME: 'Local Zookeeper Cluster' 
+      
+      # Endereço para conexão: usa o nome do serviço 'kafka' e a porta 9092
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9093
+      
+      # Opcional, mas útil para setups Zookeeper
+      KAFKA_CLUSTERS_0_ZOOKEEPER: zookeeper:2181
